@@ -1,10 +1,19 @@
 server:
   port: 8080
 spring:
+  profiles:
+    default: dev
   application:
     name: gateway-service
   cloud:
     nacos:
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:18849}
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:}
+        namespace: ${NACOS_NAMESPACE:}
+        group: ${NACOS_CONFIG_GROUP:PERSONAL_CONFIG}
+        refresh-enabled: true
       discovery:
         server-addr: ${NACOS_SERVER_ADDR:localhost:18849}
         username: ${NACOS_USERNAME:nacos}

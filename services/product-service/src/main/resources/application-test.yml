@@ -1,0 +1,4 @@
+spring:
+  config:
+    import:
+      - "nacos:product-service-test.yaml?group=${NACOS_CONFIG_GROUP:PERSONAL_CONFIG}&refreshEnabled=true"

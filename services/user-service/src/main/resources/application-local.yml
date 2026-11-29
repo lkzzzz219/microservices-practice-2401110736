@@ -1,4 +1,10 @@
 spring:
+  cloud:
+    nacos:
+      config:
+        enabled: false
+        import-check:
+          enabled: false
   datasource:
     url: jdbc:h2:file:./.data/user-service;MODE=MySQL
     driver-class-name: org.h2.Driver

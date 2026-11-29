@@ -37,7 +37,7 @@ public class ApiSecurity {
             .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a->a
                 .requestMatchers("/actuator/health","/api/auth/login").permitAll()
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/admin/**", "/api/users/config", "/api/items/config", "/api/orders/config").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST,"/api/users").hasRole("ADMIN")
                 .requestMatchers("/api/**").authenticated().anyRequest().denyAll())
             .oauth2ResourceServer(o->o.jwt(j->j.jwtAuthenticationConverter(converter))).build();

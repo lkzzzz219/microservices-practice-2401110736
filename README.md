@@ -1,5 +1,28 @@
 # CampusTrade 校园二手交易平台
 
+## Week 10 Nacos Config 配置中心
+
+四个现有服务已加入 Nacos Config。公告、环境标记与订单创建开关按 dev/test/prod Data ID 隔离；默认 dev，配置 Group 为 PERSONAL_CONFIG。服务启动前先初始化并发布配置，业务 JWT 保护继续保留。配置端点仅允许管理员访问，不返回密码或密钥。
+
+```bash
+python -m pip install -r scripts/requirements-auth.txt -r scripts/requirements-config.txt
+python scripts/config-env.py
+docker compose up -d nacos
+python scripts/nacos-admin.py init
+python scripts/config-admin.py init
+docker compose up -d --build
+bash scripts/config-test.sh --profile dev
+```
+
+控制台：http://localhost:18080/；网关端口由 `.env` 的 `GATEWAY_PORT` 决定，模板默认 8080。本机为避免与课堂项目冲突，实际使用 http://localhost:8086/。`config-env.py` 把本地凭据写入忽略的 `.env`，有效的已有值保留；`.env.example` 仅含占位模板。已有数据卷必须先在 `.env` 补齐初始化时的数据库密码，新生成的密码不会自动修改旧 MySQL 账号。IDEA 单独运行需要在 Environment variables 中设置对应环境变量，应用不会自动读取根 `.env`。
+
+`python scripts/config-admin.py list` 查看 12 个 Data ID 是否存在；`python scripts/nacos-admin.py list` 查看发现实例。`config-test.sh` 修改并恢复配置，验证四服务读值、双商品实例刷新、环境隔离、订单开关 503/201、数据变化和相同进程启动标识；失败返回非零。PowerShell 可用 Git Bash 的 bash.exe 执行，并紧接着查看 `$LASTEXITCODE`。
+
+测试命令：依次进入 `services/user-service/`、`services/product-service/`、`services/order-service/`、`services/gateway-service/` 执行 `mvn test`；或从根目录使用 `mvn -f services/<服务名>/pom.xml test`。测试默认使用 unit 配置、关闭 Nacos，业务测试沿用 H2 和模拟远程依赖。真实 Nacos 的 test 环境与源码测试的 unit profile 分开。
+
+完整 Data ID、环境隔离、启动变量和刷新机制见 [配置说明](docs/configuration.md)，本周结果与截图见 [Week 10](docs/homework/week-10/index.md)。保留以下历史章节作为各周实现记录，当前完整栈启动以本节为准。
+
+
 > **课程**：微服务开发与实践
 > **姓名**：林昆泽
 > **学号**：2401110736

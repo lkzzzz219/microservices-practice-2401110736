@@ -8,7 +8,7 @@ from urllib.error import HTTPError, URLError
 ROOT = Path(__file__).resolve().parents[1]
 def config():
     values = {}
-    p = ROOT / '.env'
+    p = ROOT / os.environ.get('CONFIG_ENV_FILE', '.env')
     if p.exists():
         for line in p.read_text(encoding='utf-8-sig').splitlines():
             if '=' in line and not line.lstrip().startswith('#'):
@@ -54,7 +54,7 @@ def main():
     command=sys.argv[1] if len(sys.argv)>1 else 'list'
     if command=='prepare': prepare(); return
     if command=='init':
-        for attempt in range(60):
+        for attempt in range(150):
             try:
                 try: login()
                 except (HTTPError,KeyError,RuntimeError):
@@ -63,7 +63,7 @@ def main():
                 print('Nacos administrator initialized / login verified; credentials were not printed.')
                 return
             except (HTTPError,URLError,TimeoutError,ConnectionError,RuntimeError):
-                if attempt==59: raise RuntimeError('Initialization failed. Check Nacos and local .env; an existing admin password is not reset.') from None
+                if attempt==149: raise RuntimeError('Initialization failed. Check Nacos and local .env; an existing admin password is not reset.') from None
                 time.sleep(2)
     if command.startswith('wait-'):
         name=sys.argv[2]; wanted=command=='wait-up'

@@ -20,13 +20,26 @@ services:
     volumes:
       - nacos-data:/home/nacos/data
       - nacos-logs:/home/nacos/logs
+    healthcheck:
+      # Config and Discovery need the server HTTP API and SDK gRPC port.
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          curl -fsS --max-time 3 http://127.0.0.1:8848/nacos/v3/admin/core/state >/dev/null
+          && timeout 3 bash -c 'true > /dev/tcp/127.0.0.1/9848'
+      interval: 5s
+      timeout: 8s
+      retries: 24
+      start_period: 30s
   users-db:
     image: mysql:8.4.11
     environment:
       MYSQL_DATABASE: campustrade_users
       MYSQL_USER: users_app
-      MYSQL_PASSWORD: ${USERS_DB_PASSWORD:-users_local_week06}
-      MYSQL_ROOT_PASSWORD: ${USERS_ROOT_PASSWORD:-users_root_local_week06}
+      MYSQL_PASSWORD: ${USERS_DB_PASSWORD:?Set USERS_DB_PASSWORD in local .env}
+      MYSQL_ROOT_PASSWORD: ${USERS_ROOT_PASSWORD:?Set USERS_ROOT_PASSWORD in local .env}
     volumes:
       - users-data:/var/lib/mysql
     healthcheck:
@@ -37,7 +50,7 @@ services:
       start_period: 30s
   user-service:
     build: ./services/user-service
-    image: campustrade/user-service:week09
+    image: campustrade/user-service:week10
     environment:
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Run python scripts/auth-env.py}
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?Run python scripts/auth-env.py}
@@ -45,13 +58,17 @@ services:
       AUTH_ADMIN_HASH: ${AUTH_ADMIN_HASH:?Run python scripts/auth-env.py}
       DB_URL: jdbc:mysql://users-db:3306/campustrade_users
       DB_USER: users_app
-      DB_PASSWORD: ${USERS_DB_PASSWORD:-users_local_week06}
+      DB_PASSWORD: ${USERS_DB_PASSWORD:?Set USERS_DB_PASSWORD in local .env}
+      SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-dev}
+      NACOS_CONFIG_GROUP: ${NACOS_CONFIG_GROUP:-PERSONAL_CONFIG}
       NACOS_SERVER_ADDR: nacos:8848
       NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
       NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize Nacos administrator first}
       NACOS_GROUP: ${NACOS_GROUP:-PERSONAL_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
+      nacos:
+        condition: service_healthy
       users-db:
         condition: service_healthy
     healthcheck:
@@ -65,8 +82,8 @@ services:
     environment:
       MYSQL_DATABASE: campustrade_products
       MYSQL_USER: products_app
-      MYSQL_PASSWORD: ${PRODUCTS_DB_PASSWORD:-products_local_week06}
-      MYSQL_ROOT_PASSWORD: ${PRODUCTS_ROOT_PASSWORD:-products_root_local_week06}
+      MYSQL_PASSWORD: ${PRODUCTS_DB_PASSWORD:?Set PRODUCTS_DB_PASSWORD in local .env}
+      MYSQL_ROOT_PASSWORD: ${PRODUCTS_ROOT_PASSWORD:?Set PRODUCTS_ROOT_PASSWORD in local .env}
     volumes:
       - products-data:/var/lib/mysql
     healthcheck:
@@ -77,19 +94,23 @@ services:
       start_period: 30s
   product-service: &product-service
     build: ./services/product-service
-    image: campustrade/product-service:week09
+    image: campustrade/product-service:week10
     environment: &product-environment
       INSTANCE_ID: product-a
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Run python scripts/auth-env.py}
       DB_URL: jdbc:mysql://products-db:3306/campustrade_products
       DB_USER: products_app
-      DB_PASSWORD: ${PRODUCTS_DB_PASSWORD:-products_local_week06}
+      DB_PASSWORD: ${PRODUCTS_DB_PASSWORD:?Set PRODUCTS_DB_PASSWORD in local .env}
+      SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-dev}
+      NACOS_CONFIG_GROUP: ${NACOS_CONFIG_GROUP:-PERSONAL_CONFIG}
       NACOS_SERVER_ADDR: nacos:8848
       NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
       NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize Nacos administrator first}
       NACOS_GROUP: ${NACOS_GROUP:-PERSONAL_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
+      nacos:
+        condition: service_healthy
       products-db:
         condition: service_healthy
     healthcheck:
@@ -108,8 +129,8 @@ services:
     environment:
       MYSQL_DATABASE: campustrade_orders
       MYSQL_USER: orders_app
-      MYSQL_PASSWORD: ${ORDERS_DB_PASSWORD:-orders_local_week06}
-      MYSQL_ROOT_PASSWORD: ${ORDERS_ROOT_PASSWORD:-orders_root_local_week06}
+      MYSQL_PASSWORD: ${ORDERS_DB_PASSWORD:?Set ORDERS_DB_PASSWORD in local .env}
+      MYSQL_ROOT_PASSWORD: ${ORDERS_ROOT_PASSWORD:?Set ORDERS_ROOT_PASSWORD in local .env}
     volumes:
       - orders-data:/var/lib/mysql
     healthcheck:
@@ -120,18 +141,22 @@ services:
       start_period: 30s
   order-service:
     build: ./services/order-service
-    image: campustrade/order-service:week09
+    image: campustrade/order-service:week10
     environment:
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Run python scripts/auth-env.py}
       DB_URL: jdbc:mysql://orders-db:3306/campustrade_orders
       DB_USER: orders_app
-      DB_PASSWORD: ${ORDERS_DB_PASSWORD:-orders_local_week06}
+      DB_PASSWORD: ${ORDERS_DB_PASSWORD:?Set ORDERS_DB_PASSWORD in local .env}
+      SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-dev}
+      NACOS_CONFIG_GROUP: ${NACOS_CONFIG_GROUP:-PERSONAL_CONFIG}
       NACOS_SERVER_ADDR: nacos:8848
       NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
       NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize Nacos administrator first}
       NACOS_GROUP: ${NACOS_GROUP:-PERSONAL_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
+      nacos:
+        condition: service_healthy
       orders-db:
         condition: service_healthy
     healthcheck:
@@ -142,7 +167,7 @@ services:
       start_period: 30s
   gateway-service:
     build: ./services/gateway-service
-    image: campustrade/gateway-service:week09
+    image: campustrade/gateway-service:week10
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
     environment:
@@ -160,12 +185,16 @@ services:
            "filters":["AddResponseHeader=X-Gateway-Route,order-service"]}
         ]}}}}}}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Run python scripts/auth-env.py}
+      SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-dev}
+      NACOS_CONFIG_GROUP: ${NACOS_CONFIG_GROUP:-PERSONAL_CONFIG}
       NACOS_SERVER_ADDR: nacos:8848
       NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
       NACOS_PASSWORD: ${NACOS_PASSWORD:?Initialize Nacos administrator first}
       NACOS_GROUP: ${NACOS_GROUP:-PERSONAL_GROUP}
       NACOS_NAMESPACE: ${NACOS_NAMESPACE:-}
     depends_on:
+      nacos:
+        condition: service_healthy
       user-service:
         condition: service_healthy
       product-service:

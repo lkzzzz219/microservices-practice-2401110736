@@ -13,13 +13,18 @@ public class OrderService {
     private final OrderRepository orders;
     private final RemoteApi api;
     private final com.zjgsu.lkz.client.ProductGateway products;
+    private final com.zjgsu.lkz.config.BusinessSettings settings;
     public record ItemSnapshot(String id, String sellerId, BigDecimal price, String status) {}
-    public OrderService(OrderRepository orders, RemoteApi api, com.zjgsu.lkz.client.ProductGateway products) {
-        this.orders=orders; this.api=api; this.products=products;
+    public OrderService(OrderRepository orders, RemoteApi api, com.zjgsu.lkz.client.ProductGateway products, com.zjgsu.lkz.config.BusinessSettings settings) {
+        this.orders=orders; this.api=api; this.products=products; this.settings=settings;
     }
     /** Remote reservation commits first; the local transaction cannot roll it back. */
     @Transactional
     public TradeOrder placeOrder(String itemId, String buyerId) {
+        if (!settings.acceptingOrders())
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "New orders are temporarily disabled by configuration");
         api.get("user-service", "/api/users/"+buyerId, Map.class);
         String id=UUID.randomUUID().toString();
         ItemSnapshot item=products.reserve(itemId,buyerId,id);

@@ -1,0 +1,5 @@
+# Non-sensitive configuration only. Group: PERSONAL_CONFIG
+campustrade:
+  environment: prod
+  notice: "CampusTrade user-service prod"
+  accepting-orders: true

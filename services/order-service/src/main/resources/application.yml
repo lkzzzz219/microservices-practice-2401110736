@@ -1,6 +1,8 @@
 server:
   port: ${SERVER_PORT:8083}
 spring:
+  profiles:
+    default: dev
   application:
     name: order-service
   cloud:
@@ -10,6 +12,13 @@ spring:
       retry:
         enabled: false
     nacos:
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:18849}
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:}
+        namespace: ${NACOS_NAMESPACE:}
+        group: ${NACOS_CONFIG_GROUP:PERSONAL_CONFIG}
+        refresh-enabled: true
       discovery:
         server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
         username: ${NACOS_USERNAME:nacos}
@@ -29,6 +38,3 @@ management:
     web:
       exposure:
         include: health,info
-clients:
-  connect-timeout-ms: ${HTTP_CONNECT_TIMEOUT_MS:2000}
-  read-timeout-ms: ${HTTP_READ_TIMEOUT_MS:3000}

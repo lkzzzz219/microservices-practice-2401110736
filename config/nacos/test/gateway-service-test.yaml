@@ -1,0 +1,5 @@
+# Non-sensitive configuration only. Group: PERSONAL_CONFIG
+campustrade:
+  environment: test
+  notice: "CampusTrade gateway-service test"
+  accepting-orders: true

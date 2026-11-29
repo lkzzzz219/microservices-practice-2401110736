@@ -32,7 +32,7 @@ public class SecurityConfig {
             .authorizeExchange(a->a
                 .pathMatchers("/actuator/health").permitAll()
                 .pathMatchers(HttpMethod.POST,"/api/auth/login").permitAll()
-                .pathMatchers("/api/admin/**").hasRole("ADMIN")
+                .pathMatchers("/api/admin/**", "/api/config", "/api/users/config", "/api/items/config", "/api/orders/config").hasRole("ADMIN")
                 .pathMatchers(HttpMethod.POST,"/api/users").hasRole("ADMIN")
                 .pathMatchers("/api/items/*/reserve","/api/items/*/release","/api/items/*/sell").denyAll()
                 .pathMatchers("/api/**").authenticated().anyExchange().denyAll())

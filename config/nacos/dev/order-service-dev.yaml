@@ -1,0 +1,8 @@
+# Non-sensitive configuration only. Group: PERSONAL_CONFIG
+campustrade:
+  environment: dev
+  notice: "CampusTrade order-service dev"
+  accepting-orders: true
+clients:
+  connect-timeout-ms: 2000
+  read-timeout-ms: 3000

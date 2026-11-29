@@ -34,15 +34,27 @@ class OrderServiceTest {
     @Autowired OrderRepository repository;
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     org.springframework.cloud.client.discovery.DiscoveryClient discovery;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.zjgsu.lkz.config.BusinessSettings settings;
     private void available() {
         var uri=java.net.URI.create(DependencyFixture.url());
         org.mockito.Mockito.when(discovery.getInstances(org.mockito.ArgumentMatchers.anyString())).thenReturn(
             java.util.List.of(new org.springframework.cloud.client.DefaultServiceInstance("fixture", "fixture", uri.getHost(), uri.getPort(), false)));
     }
     @BeforeEach void reset() { available();
+        org.mockito.Mockito.when(settings.acceptingOrders()).thenReturn(true);
         DependencyFixture.productStatus=null; DependencyFixture.productDelay=0; DependencyFixture.productCalls.set(0);
         repository.deleteAll(); DependencyFixture.status=200; DependencyFixture.delay=0;
         DependencyFixture.body="{\"id\":\"item-1\",\"sellerId\":\"seller\",\"price\":12.50,\"status\":\"RESERVED\"}";
+    }
+    @Test void disabledOrdersDoNotCallDependenciesOrWrite() {
+        org.mockito.Mockito.when(settings.acceptingOrders()).thenReturn(false);
+        org.mockito.Mockito.clearInvocations(discovery);
+        var error=assertThrows(ResponseStatusException.class,()->orders.placeOrder("item-1","buyer"));
+        assertEquals(503,error.getStatusCode().value());
+        assertEquals(0,repository.count());
+        assertEquals(0,DependencyFixture.productCalls.get());
+        org.mockito.Mockito.verifyNoInteractions(discovery);
     }
     @Test void emptyInstancesWriteNothing() {
         org.mockito.Mockito.when(discovery.getInstances("user-service")).thenReturn(java.util.List.of());
