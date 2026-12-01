@@ -73,6 +73,7 @@ campustrade:
 ```bash
 python -m pip install -r scripts/requirements-auth.txt -r scripts/requirements-config.txt
 python scripts/config-env.py
+python scripts/message-env.py
 docker compose up -d nacos
 python scripts/nacos-admin.py init
 python scripts/config-admin.py init
@@ -108,6 +109,7 @@ GATEWAY_PORT=8085
 ```bash
 # Git Bash
 export CONFIG_ENV_FILE=.env.test
+python scripts/message-env.py --env-file .env.test
 docker compose --env-file .env.test -p campustrade-test up -d nacos
 python scripts/nacos-admin.py init
 ```

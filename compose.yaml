@@ -1,5 +1,28 @@
 name: campustrade-microservices
+x-messaging-environment: &messaging-environment
+  MESSAGING_ENABLED: "true"
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-campustrade_mq}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Run python scripts/message-env.py}
 services:
+  rabbitmq:
+    image: rabbitmq:4.3.6-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-campustrade_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Run python scripts/message-env.py}
+    ports:
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15673}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      # TCP probes avoid creating an Erlang cookie from a root-run health check.
+      test: ["CMD", "bash", "-ec", "true > /dev/tcp/127.0.0.1/5672 && true > /dev/tcp/127.0.0.1/15672"]
+      interval: 5s
+      timeout: 10s
+      retries: 18
+      start_period: 20s
   nacos:
     image: nacos/nacos-server:v3.2.4
     environment:
@@ -50,8 +73,9 @@ services:
       start_period: 30s
   user-service:
     build: ./services/user-service
-    image: campustrade/user-service:week10
+    image: campustrade/user-service:week11
     environment:
+      <<: *messaging-environment
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Run python scripts/auth-env.py}
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?Run python scripts/auth-env.py}
       AUTH_USER_HASH: ${AUTH_USER_HASH:?Run python scripts/auth-env.py}
@@ -70,6 +94,8 @@ services:
       nacos:
         condition: service_healthy
       users-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
@@ -141,8 +167,9 @@ services:
       start_period: 30s
   order-service:
     build: ./services/order-service
-    image: campustrade/order-service:week10
+    image: campustrade/order-service:week11
     environment:
+      <<: *messaging-environment
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Run python scripts/auth-env.py}
       DB_URL: jdbc:mysql://orders-db:3306/campustrade_orders
       DB_USER: orders_app
@@ -167,13 +194,16 @@ services:
       start_period: 30s
   gateway-service:
     build: ./services/gateway-service
-    image: campustrade/gateway-service:week10
+    image: campustrade/gateway-service:week11
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
     environment:
       # Compose 部署使用这里的路由；application.yml 保留相同的独立启动默认配置。
       SPRING_APPLICATION_JSON: >-
         {"spring":{"cloud":{"gateway":{"server":{"webflux":{"routes":[
+          {"id":"order-notifications","uri":"lb://user-service","order":-10,
+           "predicates":["Path=/api/orders/{orderId}/notification","Method=GET"],
+           "filters":["AddResponseHeader=X-Gateway-Route,user-service"]},
           {"id":"users-and-auth","uri":"lb://user-service",
            "predicates":["Path=/api/users,/api/users/**,/api/auth/**,/api/admin/**"],
            "filters":["AddResponseHeader=X-Gateway-Route,user-service"]},
@@ -208,6 +238,7 @@ services:
       retries: 40
       start_period: 30s
 volumes:
+  rabbitmq-data:
   nacos-data:
   nacos-logs:
   users-data:

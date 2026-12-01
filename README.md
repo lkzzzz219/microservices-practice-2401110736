@@ -1,5 +1,31 @@
 # CampusTrade 校园二手交易平台
 
+## Week 11 RabbitMQ 异步订单通知
+
+订单服务在下单事务中写入待发送事件，后台发布 `ORDER_CREATED`。用户服务消费事件并保存站内通知。通过网关访问 `GET /api/orders/{orderId}/notification`，买家本人或管理员可查看。
+
+已完成第 10 周初始化的环境从仓库根目录运行：
+
+```bash
+python scripts/message-env.py
+docker compose up -d --build --wait --wait-timeout 240
+bash scripts/message-test.sh
+```
+
+全新环境的初始化顺序：
+
+```bash
+python -m pip install -r scripts/requirements-auth.txt -r scripts/requirements-config.txt
+python scripts/config-env.py
+python scripts/message-env.py
+docker compose up -d nacos
+python scripts/nacos-admin.py init
+python scripts/config-admin.py init
+docker compose up -d --build --wait --wait-timeout 240
+```
+
+RabbitMQ 控制台默认为 <http://localhost:15673/>，使用本地 `.env` 的 RabbitMQ 用户名和密码。事件结构与可靠性处理见 [消息设计](docs/messaging.md)，实测记录、截图步骤和作业系统文字见 [Week 11](docs/homework/week-11/index.md)。
+
 ## Week 10 Nacos Config 配置中心
 
 四个现有服务已加入 Nacos Config。公告、环境标记与订单创建开关按 dev/test/prod Data ID 隔离；默认 dev，配置 Group 为 PERSONAL_CONFIG。服务启动前先初始化并发布配置，业务 JWT 保护继续保留。配置端点仅允许管理员访问，不返回密码或密钥。
@@ -20,7 +46,7 @@ bash scripts/config-test.sh --profile dev
 
 测试命令：依次进入 `services/user-service/`、`services/product-service/`、`services/order-service/`、`services/gateway-service/` 执行 `mvn test`；或从根目录使用 `mvn -f services/<服务名>/pom.xml test`。测试默认使用 unit 配置、关闭 Nacos，业务测试沿用 H2 和模拟远程依赖。真实 Nacos 的 test 环境与源码测试的 unit profile 分开。
 
-完整 Data ID、环境隔离、启动变量和刷新机制见 [配置说明](docs/configuration.md)，本周结果与截图见 [Week 10](docs/homework/week-10/index.md)。保留以下历史章节作为各周实现记录，当前完整栈启动以本节为准。
+完整 Data ID、环境隔离、启动变量和刷新机制见 [配置说明](docs/configuration.md)，本周结果与截图见 [Week 10](docs/homework/week-10/index.md)。当前完整栈启动见上面的 Week 11 步骤。
 
 
 > **课程**：微服务开发与实践

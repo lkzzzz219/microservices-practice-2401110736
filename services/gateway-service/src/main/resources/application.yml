@@ -24,6 +24,14 @@ spring:
       server:
         webflux:
           routes:
+            - id: order-notifications
+              uri: lb://user-service
+              order: -10
+              predicates:
+                - Path=/api/orders/{orderId}/notification
+                - Method=GET
+              filters:
+                - AddResponseHeader=X-Gateway-Route,user-service
             - id: users-and-auth
               uri: lb://user-service
               predicates:

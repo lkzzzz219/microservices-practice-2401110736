@@ -28,7 +28,21 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: update
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:}
+    listener:
+      simple:
+        default-requeue-rejected: false
+app:
+  messaging:
+    enabled: ${MESSAGING_ENABLED:false}
 management:
+  health:
+    rabbit:
+      enabled: ${MESSAGING_ENABLED:false}
   endpoints:
     web:
       exposure:

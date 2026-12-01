@@ -5,6 +5,16 @@ spring:
     default: dev
   application:
     name: order-service
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:}
+    connection-timeout: 3s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
   cloud:
     loadbalancer:
       cache:
@@ -34,7 +44,13 @@ spring:
     hibernate:
       ddl-auto: update
 management:
+  health:
+    rabbit:
+      enabled: false
   endpoints:
     web:
       exposure:
         include: health,info
+app:
+  messaging:
+    enabled: ${MESSAGING_ENABLED:false}

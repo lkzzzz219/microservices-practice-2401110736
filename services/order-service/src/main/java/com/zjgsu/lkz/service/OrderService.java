@@ -1,9 +1,11 @@
 package com.zjgsu.lkz.service;
 import com.zjgsu.lkz.client.RemoteApi;
+import com.zjgsu.lkz.messaging.OrderCreatedEvent;
 import com.zjgsu.lkz.repository.OrderRepository;
 import com.zjgsu.lkz.model.*;
 import com.zjgsu.lkz.exception.*;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.math.BigDecimal;
@@ -14,9 +16,11 @@ public class OrderService {
     private final RemoteApi api;
     private final com.zjgsu.lkz.client.ProductGateway products;
     private final com.zjgsu.lkz.config.BusinessSettings settings;
+    private final ApplicationEventPublisher events;
     public record ItemSnapshot(String id, String sellerId, BigDecimal price, String status) {}
-    public OrderService(OrderRepository orders, RemoteApi api, com.zjgsu.lkz.client.ProductGateway products, com.zjgsu.lkz.config.BusinessSettings settings) {
+    public OrderService(OrderRepository orders, RemoteApi api, com.zjgsu.lkz.client.ProductGateway products, com.zjgsu.lkz.config.BusinessSettings settings, ApplicationEventPublisher events) {
         this.orders=orders; this.api=api; this.products=products; this.settings=settings;
+        this.events = events;
     }
     /** Remote reservation commits first; the local transaction cannot roll it back. */
     @Transactional
@@ -28,7 +32,10 @@ public class OrderService {
         api.get("user-service", "/api/users/"+buyerId, Map.class);
         String id=UUID.randomUUID().toString();
         ItemSnapshot item=products.reserve(itemId,buyerId,id);
-        return orders.saveAndFlush(new TradeOrder(id,item.id(),buyerId,item.price(),OrderStatus.CREATED,LocalDateTime.now()));
+        var order = orders.saveAndFlush(
+                new TradeOrder(id, item.id(), buyerId, item.price(), OrderStatus.CREATED, LocalDateTime.now()));
+        events.publishEvent(OrderCreatedEvent.from(order));
+        return order;
     }
     @Transactional public TradeOrder cancel(String id) { return finish(id,false); }
     @Transactional public TradeOrder complete(String id) { return finish(id,true); }
