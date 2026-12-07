@@ -1,5 +1,11 @@
 # CampusTrade 校园二手交易平台
 
+## Week 12 商品服务扩容
+
+使用现有 Compose 的 `product-service` 与 `product-service-2`，共用商品库 `campustrade_products`。脚本通过现有网关测试单实例写入、双实例读取、停止原实例后读写，以及恢复原实例并缩容后的数据核对。
+
+已有本地环境和镜像时，从仓库根目录运行 `bash scripts/scaling-test.sh`。加 `--hold-dual 90` 可在两实例都通过检查后留出 90 秒拍摄 Compose 和 Nacos 截图。验证结束后保留原商品实例运行。需要为第 10 周复验恢复双实例时，执行 `docker compose up -d --no-build --wait product-service-2`。启动前提、实测记录和截图步骤见 [Week 12 作业说明](docs/homework/week-12/index.md)。
+
 ## Week 11 RabbitMQ 异步订单通知
 
 订单服务在下单事务中写入待发送事件，后台发布 `ORDER_CREATED`。用户服务消费事件并保存站内通知。通过网关访问 `GET /api/orders/{orderId}/notification`，买家本人或管理员可查看。
